@@ -46,7 +46,7 @@ NC='\033[0m' # No Color
 # ANSI BACKGROUND ESCAPE COLORS
 WHITEBG='\033[1;47m'
 # FONT FORMAT EXCAPE CODES
-BOLD='\e[1m'
+BOLD='\033[1m'
 
 # Remember User's Starting Directory
 PWD="$(pwd)"

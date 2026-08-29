@@ -251,15 +251,28 @@ add_usage_entry() {
     fi
 }
 
+# Select the top CARD_POOL_SIZE lines (cards) with the highest difficulty (i.e.
+# the lowest score), select a line at random from those, and output the line
+# number and line (separated by a |)
+select_question_line() {
+    awk '{print NR "|" $0}' "$DECK" |
+        sort -n --field-separator=: --key=4 |
+        head -n "$CARD_POOL_SIZE" |
+        shuf -n 1
+}
+
 # If no deck is selected in fzf menu
 # return user to start location
 # and exit quietly
 [ -z "$DECK" ] && clear && exit 1
 
 main() {
-    IFS=$':'
-    # shellcheck disable=SC2162
-    read -a q <<<"$(sort "$DECK" -n --field-separator=: --key=4 | head -n "$CARD_POOL_SIZE" | shuf -n 1)"
+    # Select the appropriate question line, split it between line-number
+    # (line_number) and an array of the four fields (q)
+    read -r line <<< "$(select_question_line)"
+    line_number="${line%%|*}"
+    IFS=: read -ra q <<< "${line#*|}"
+
     clear
     print_head
     echo -e "
@@ -329,12 +342,11 @@ ${LGREY}Select a number to continue, or${NC} ${LRED}Q${NC} ${LGREY}to quit...${N
     fi
 
     # Update item score for each flashcard item
-    ## Remove forward slashes in the Questions and answers
+    new_line="${q[0]}:${q[1]}:${q[2]}:$NEW_ITEM_SCORE"
+    awk -v n="$line_number" -v replacement="$new_line" \
+        'NR == n { print replacement; next } { print }' \
+        "$DECK" > "$DECK.tmp" && mv "$DECK.tmp" "$DECK"
 
-    QUESTION_REGEX="$(sed "s/\(\/\|\[\|\]\|\*\)/\\\\\1/g" <<<"${q[1]}")"
-    ANSWER_REGEX="$(sed "s/\(\/\|\[\|\]\|\*\)/\\\\\1/g" <<<"${q[2]}")"
-    sed -i .bak "s/${q[0]}:$QUESTION_REGEX:$ANSWER_REGEX:${q[3]}/${q[0]}:$QUESTION_REGEX:$ANSWER_REGEX:$NEW_ITEM_SCORE/g" "$DECK" && rm ./*.bak
-    
     # If no highscore currently set, set it.
     [ -z "$(cat "$HIGH_SCORE")" ] && echo "$COUNTER" >"$HIGH_SCORE"
 

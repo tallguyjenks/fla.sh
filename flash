@@ -314,34 +314,21 @@ ${LGREY}Select a number to continue, or${NC} ${LRED}Q${NC} ${LGREY}to quit...${N
 
     COUNTER="$((COUNTER + 1))" # Increment card review counter
 
-    if [ "${q[3]}" = 0 ]; then
-        NEW_ITEM_SCORE=0
-        case "$DIFFICULTY_SCORE" in
-        [123]) NEW_ITEM_SCORE=0 ;; #HARD DIFFICULTY & NORMAL
-        4) NEW_ITEM_SCORE=1 ;; #MILD
-        5) NEW_ITEM_SCORE=2 ;; #EASY
-        *) NEW_ITEM_SCORE=0 ;; #INVALID
-        esac
-
-    elif [ "${q[3]}" = 1 ]; then
-        case "$DIFFICULTY_SCORE" in
-        1) NEW_ITEM_SCORE=0 ;; #HARD
-        2) NEW_ITEM_SCORE=0 ;; #DIFFICULT
-        3) NEW_ITEM_SCORE=1 ;; #NORMAL
-        4) NEW_ITEM_SCORE=2 ;; #MILD
-        5) NEW_ITEM_SCORE=3 ;; #EASY
-        *) NEW_ITEM_SCORE=1 ;; #INVALID
-        esac
-    else
-        case "$DIFFICULTY_SCORE" in
-        1) NEW_ITEM_SCORE="$((q[3] - 2))" ;; #HARD
-        2) NEW_ITEM_SCORE="$((q[3] - 1))" ;; #DIFFICULT
-        3) NEW_ITEM_SCORE="${q[3]}" ;; #NORMAL
-        4) NEW_ITEM_SCORE="$((q[3] + 1))" ;; #MILD
-        5) NEW_ITEM_SCORE="$((q[3] + 2))" ;; #EASY
-        *) NEW_ITEM_SCORE="${q[3]}" ;; #INVALID
-        esac
-    fi
+    # Calculate the new item score - if the user found the question HARD or
+    # DIFFICULT, decrease it, if they found it MILD or EASY, increase it, and
+    # if they found it NORMAL or provided invalid input, leave it unchanged.
+    NEW_ITEM_SCORE="${q[3]}"
+    case "$DIFFICULTY_SCORE" in
+    1) ((NEW_ITEM_SCORE -= 2));; #HARD
+    2) ((NEW_ITEM_SCORE--));;    # DIFFICULT
+    3) ;;                        # NORMAL
+    4) ((NEW_ITEM_SCORE++));;    # MILD
+    5) ((NEW_ITEM_SCORE += 2));; # EASY
+    *) ;;                        # INVALID
+    esac
+    # If the score falls below zero, hoist it back up (scores cannot be
+    # negative).
+    ((NEW_ITEM_SCORE < 0)) && NEW_ITEM_SCORE=0
 
     # Update item score for each flashcard item
     new_line="${q[0]}:${q[1]}:${q[2]}:$NEW_ITEM_SCORE"
